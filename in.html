@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CPI Python Contest 2026</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- JetBrains Mono: programming font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- CodeMirror 5: professional code editor (syntax highlight, smart indent, brackets, undo/redo) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+
+  <!-- Pyodide: real CPython 3 in the browser — powers strict Codeforces-style judging -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Consolas', 'monospace'],
+          },
+          colors: {
+            ink: {
+              950: '#070b16',   // page background
+              900: '#0b1122',   // deep panels
+              800: '#101830',   // cards
+              700: '#16203c',   // raised cards / hover
+              600: '#1e2a4a',   // borders strong
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ================= Base ================= */
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      background: #070b16;
+      color: #cbd5e1;
+    }
+
+    ::selection { background: rgba(34, 211, 238, 0.25); color: #fff; }
+
+    /* ================= Ambient background (global, very subtle) ================= */
+    #ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    #ambient-bg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 30%, transparent 75%);
+      -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 30%, transparent 75%);
+    }
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(90px);
+      opacity: 0.55;
+      will-change: transform;
+    }
+    .orb-1 {
+      width: 480px; height: 480px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.22), transparent 65%);
+      top: -160px; left: -120px;
+      animation: drift-1 26s ease-in-out infinite;
+    }
+    .orb-2 {
+      width: 520px; height: 520px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.20), transparent 65%);
+      bottom: -200px; right: -140px;
+      animation: drift-2 32s ease-in-out infinite;
+    }
+    .orb-3 {
+      width: 340px; height: 340px;
+      background: radial-gradient(circle, rgba(45, 212, 191, 0.14), transparent 65%);
+      top: 40%; left: 55%;
+      animation: drift-3 38s ease-in-out infinite;
+    }
+    @keyframes drift-1 {
+      0%, 100% { transform: translate(0, 0); }
+      50%      { transform: translate(70px, 50px); }
+    }
+    @keyframes drift-2 {
+      0%, 100% { transform: translate(0, 0); }
+      50%      { transform: translate(-80px, -60px); }
+    }
+    @keyframes drift-3 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50%      { transform: translate(-60px, 40px) scale(1.12); }
+    }
+
+    /* ================= Floating code glyphs (home page only) ================= */
+    .glyph {
+      position: absolute;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: rgba(148, 163, 184, 0.10);
+      user-select: none;
+      pointer-events: none;
+      animation: glyph-float 14s ease-in-out infinite;
+      will-change: transform;
+    }
+    @keyframes glyph-float {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50%      { transform: translateY(-26px) rotate(4deg); }
+    }
+
+    /* ================= Entrance animations ================= */
+    .fade-in { animation: fadeIn 0.35s ease-out forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .rise {
+      opacity: 0;
+      animation: riseIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .rise-1 { animation-delay: 0.05s; }
+    .rise-2 { animation-delay: 0.18s; }
+    .rise-3 { animation-delay: 0.32s; }
+    .rise-4 { animation-delay: 0.46s; }
+    .rise-5 { animation-delay: 0.60s; }
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(26px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================= Animated gradient headline ================= */
+    .gradient-text {
+      background: linear-gradient(120deg, #38bdf8, #818cf8, #c084fc, #38bdf8);
+      background-size: 260% 260%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: gradient-pan 7s ease infinite;
+    }
+    @keyframes gradient-pan {
+      0%, 100% { background-position: 0% 50%; }
+      50%      { background-position: 100% 50%; }
+    }
+
+    /* ================= Glowing CTA button ================= */
+    .cta-btn {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(120deg, #0ea5e9, #6366f1);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.28), 0 8px 28px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, box-shadow 0.3s ease;
+    }
+    .cta-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 42px rgba(99, 102, 241, 0.45), 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .cta-btn:active { transform: scale(0.97); }
+    .cta-btn::after {
+      content: "";
+      position: absolute;
+      top: 0; left: -80%;
+      width: 55%; height: 100%;
+      background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      transform: skewX(-20deg);
+      animation: shine 4.2s ease-in-out infinite;
+    }
+    @keyframes shine {
+      0%, 60% { left: -80%; }
+      100%    { left: 140%; }
+    }
+
+    /* ================= Stat cards ================= */
+    .stat-card {
+      background: rgba(16, 24, 48, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      backdrop-filter: blur(8px);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .stat-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 10px 30px rgba(8, 47, 73, 0.45);
+    }
+
+    /* ================= Live badge pulse ================= */
+    .badge-ring {
+      animation: badge-ring 2.6s ease-out infinite;
+    }
+    @keyframes badge-ring {
+      0%   { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.35); }
+      70%  { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+
+    /* ================= Typed code line (home hero) ================= */
+    .type-caret {
+      display: inline-block;
+      width: 9px; height: 1.15em;
+      background: #38bdf8;
+      vertical-align: text-bottom;
+      margin-left: 2px;
+      animation: caret-blink 1s steps(1) infinite;
+    }
+    @keyframes caret-blink { 50% { opacity: 0; } }
+
+    /* ================= Custom scrollbars (dark) ================= */
+    .nice-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .nice-scroll::-webkit-scrollbar-track { background: transparent; }
+    .nice-scroll::-webkit-scrollbar-thumb { background: #263254; border-radius: 8px; }
+    .nice-scroll::-webkit-scrollbar-thumb:hover { background: #35447a; }
+
+    /* ================= CodeMirror: VS Code Dark+ theme ================= */
+    .CodeMirror {
+      height: 100%;
+      font-family: 'JetBrains Mono', 'Consolas', monospace;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .cm-s-vscode-dark.CodeMirror { background: #1e1e1e; color: #d4d4d4; }
+    .cm-s-vscode-dark .CodeMirror-gutters { background: #1e1e1e; border-right: 1px solid #2b2b2b; }
+    .cm-s-vscode-dark .CodeMirror-linenumber { color: #6e7681; padding: 0 8px 0 12px; }
+    .cm-s-vscode-dark .CodeMirror-activeline-background { background: rgba(255, 255, 255, 0.045); }
+    .cm-s-vscode-dark .CodeMirror-activeline-gutter { background: rgba(255, 255, 255, 0.045); }
+    .cm-s-vscode-dark .CodeMirror-activeline .CodeMirror-linenumber { color: #c6c6c6; }
+    .cm-s-vscode-dark .CodeMirror-cursor { border-left: 2px solid #aeafad; }
+    .cm-s-vscode-dark .CodeMirror-selected { background: #264f78 !important; }
+    .cm-s-vscode-dark .CodeMirror-focused .CodeMirror-selected { background: #264f78 !important; }
+    .cm-s-vscode-dark .CodeMirror-matchingbracket {
+      color: #ffd700 !important;
+      background: rgba(90, 93, 94, 0.5);
+      outline: 1px solid #888;
+      font-weight: bold;
+    }
+    .cm-s-vscode-dark span.cm-keyword  { color: #c586c0; }
+    .cm-s-vscode-dark span.cm-builtin  { color: #dcdcaa; }
+    .cm-s-vscode-dark span.cm-def      { color: #dcdcaa; }
+    .cm-s-vscode-dark span.cm-variable { color: #9cdcfe; }
+    .cm-s-vscode-dark span.cm-property { color: #9cdcfe; }
+    .cm-s-vscode-dark span.cm-string   { color: #ce9178; }
+    .cm-s-vscode-dark span.cm-number   { color: #b5cea8; }
+    .cm-s-vscode-dark span.cm-atom     { color: #569cd6; }
+    .cm-s-vscode-dark span.cm-comment  { color: #6a9955; font-style: italic; }
+    .cm-s-vscode-dark span.cm-operator { color: #d4d4d4; }
+    .cm-s-vscode-dark span.cm-meta     { color: #dcdcaa; }
+    .cm-s-vscode-dark .CodeMirror-scrollbar-filler,
+    .cm-s-vscode-dark .CodeMirror-gutter-filler { background: #1e1e1e; }
+
+    /* ================= Problem list items ================= */
+    .plist-item { transition: all 0.16s ease; }
+    .plist-item:hover { transform: translateX(2px); }
+
+    /* ================= Timer urgency ================= */
+    .timer-warning { color: #fb923c !important; }
+    .timer-danger  { color: #f87171 !important; animation: pulse-danger 1s infinite; }
+    @keyframes pulse-danger {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    /* ================= Reduced motion ================= */
+    @media (prefers-reduced-motion: reduce) {
+      .orb, .glyph, .gradient-text, .cta-btn::after, .badge-ring, .type-caret {
+        animation: none !important;
+      }
+      .rise { animation-duration: 0.01s; animation-delay: 0s; }
+      * { transition-duration: 0.01s !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Ambient animated background -->
+  <div id="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ================= HEADER ================= -->
+  <header class="bg-ink-900/70 backdrop-blur-md border-b border-white/5 sticky top-0 z-50">
+    <div class="max-w-[1600px] mx-auto flex justify-between items-center gap-4 px-4 md:px-6 h-16">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="bg-gradient-to-br from-sky-500 to-indigo-600 text-white w-10 h-10 flex items-center justify-center rounded-xl text-xl shadow-lg shadow-sky-500/20 shrink-0">
+          <i class="fa-brands fa-python"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm md:text-base font-bold text-white tracking-tight truncate">Compact Polytechnic Institute</h1>
+          <p class="text-[11px] md:text-xs text-sky-400 font-semibold">Programming Contest 2026 &bull; 18-07-2026</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <!-- Total penalty chip (visible during contest) -->
+        <div id="header-penalty" class="hidden sm:flex items-center gap-2 bg-amber-500/10 border border-amber-500/25 text-amber-300 px-3 py-1.5 rounded-full text-xs font-semibold">
+          <i class="fa-solid fa-stopwatch"></i>
+          Penalty: <span id="header-penalty-val" class="font-mono">0m</span>
+        </div>
+        <!-- Contest status chip -->
+        <div id="contest-status" class="hidden sm:flex items-center gap-2 bg-ink-800 border border-white/10 text-slate-400 px-3 py-1.5 rounded-full text-xs font-semibold">
+          <span class="relative flex h-2 w-2">
+            <span id="status-ping" class="hidden animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span id="status-dot" class="relative inline-flex rounded-full h-2 w-2 bg-slate-500"></span>
+          </span>
+          <span id="contest-status-text">Not Started</span>
+        </div>
+        <!-- Live Timer -->
+        <div id="active-timer-container" class="hidden items-center gap-2 bg-black/40 border border-white/10 px-4 py-2 rounded-xl shadow-inner">
+          <i class="fa-regular fa-clock text-sky-400"></i>
+          <span id="live-timer" class="font-mono text-white font-bold text-base md:text-lg tabular-nums">00:00</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN ================= -->
+  <main class="flex-grow w-full max-w-[1600px] mx-auto p-4 md:p-6 flex flex-col relative z-10">
+
+    <!-- ============ PAGE 1: HOME ============ -->
+    <div id="page-home" class="relative max-w-3xl w-full mx-auto text-center py-10 md:py-16 my-auto">
+
+      <!-- Floating code glyphs -->
+      <div class="absolute inset-0 pointer-events-none" aria-hidden="true">
+        <span class="glyph text-4xl" style="top: 4%;  left: 2%;  animation-delay: 0s;">{ }</span>
+        <span class="glyph text-3xl" style="top: 16%; right: 4%; animation-delay: -3s;">&lt;/&gt;</span>
+        <span class="glyph text-5xl" style="bottom: 28%; left: -4%; animation-delay: -6s;">#</span>
+        <span class="glyph text-3xl" style="bottom: 8%; right: 0%; animation-delay: -9s;">def</span>
+        <span class="glyph text-2xl" style="top: 45%; right: -5%; animation-delay: -5s;">()</span>
+        <span class="glyph text-2xl" style="top: 58%; left: -6%; animation-delay: -11s;">:=</span>
+      </div>
+
+      <div class="space-y-8 relative">
+        <!-- Event badge + countdown -->
+        <div class="rise rise-1 flex flex-col items-center gap-4">
+          <div class="badge-ring inline-flex items-center gap-2 bg-ink-800/80 border border-sky-500/30 text-sky-300 px-4 py-1.5 rounded-full text-xs md:text-sm font-semibold tracking-wide uppercase backdrop-blur">
+            <i class="fa-solid fa-trophy text-amber-400"></i> Annual Code-Off
+          </div>
+          <!-- Live countdown to contest day -->
+          <div id="countdown-banner" class="inline-flex items-center gap-3 bg-ink-800/60 border border-white/10 rounded-2xl px-5 py-2.5 backdrop-blur">
+            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Contest day in</span>
+            <div class="flex items-center gap-2 font-mono font-bold text-white tabular-nums">
+              <span class="bg-black/40 rounded-lg px-2.5 py-1 text-sm border border-white/10"><span id="cd-days">--</span><span class="text-[10px] text-slate-400 ml-1">d</span></span>
+              <span class="bg-black/40 rounded-lg px-2.5 py-1 text-sm border border-white/10"><span id="cd-hours">--</span><span class="text-[10px] text-slate-400 ml-1">h</span></span>
+              <span class="bg-black/40 rounded-lg px-2.5 py-1 text-sm border border-white/10"><span id="cd-mins">--</span><span class="text-[10px] text-slate-400 ml-1">m</span></span>
+              <span class="bg-black/40 rounded-lg px-2.5 py-1 text-sm border border-white/10 text-sky-300"><span id="cd-secs">--</span><span class="text-[10px] text-slate-400 ml-1">s</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Headline -->
+        <div class="rise rise-2 space-y-4">
+          <h2 class="text-3xl md:text-5xl font-black text-white leading-tight tracking-tight">
+            Compact Polytechnic Institute<br>
+            <span class="gradient-text">Python Contest 2026</span>
+          </h2>
+          <p class="font-mono text-sm md:text-base text-slate-400">
+            <span class="text-purple-400">print</span><span class="text-slate-300">(</span><span class="text-amber-300/90">"Ready to compete?"</span><span class="text-slate-300">)</span><span class="type-caret"></span>
+          </p>
+        </div>
+
+        <!-- Contest facts -->
+        <div class="rise rise-3 grid grid-cols-3 gap-3 max-w-md mx-auto">
+          <div class="stat-card rounded-xl p-4">
+            <div class="text-2xl font-extrabold text-sky-400">10</div>
+            <div class="text-[11px] text-slate-400 font-medium uppercase tracking-wide mt-1">Problems</div>
+          </div>
+          <div class="stat-card rounded-xl p-4">
+            <div class="text-2xl font-extrabold text-indigo-400">100</div>
+            <div class="text-[11px] text-slate-400 font-medium uppercase tracking-wide mt-1">Max Score</div>
+          </div>
+          <div class="stat-card rounded-xl p-4">
+            <div class="text-2xl font-extrabold text-teal-400"><i class="fa-brands fa-python"></i></div>
+            <div class="text-[11px] text-slate-400 font-medium uppercase tracking-wide mt-1">Python 3</div>
+          </div>
+        </div>
+
+        <!-- Start panel -->
+        <div class="rise rise-4 bg-ink-800/70 backdrop-blur-md p-6 md:p-8 rounded-2xl border border-white/10 space-y-6 shadow-2xl shadow-black/40 max-w-xl mx-auto">
+          <div class="w-full max-w-xs mx-auto">
+            <label for="time-select" class="block text-sm text-slate-300 font-medium mb-2 text-center">Select Contest Duration</label>
+            <select id="time-select" class="w-full bg-ink-900 border border-white/15 text-slate-100 rounded-lg px-4 py-2.5 text-sm font-medium focus:border-sky-500 focus:ring-2 focus:ring-sky-500/30 focus:outline-none transition-shadow cursor-pointer">
+              <option value="10" selected>10 Minutes</option>
+              <option value="15">15 Minutes</option>
+              <option value="20">20 Minutes</option>
+            </select>
+          </div>
+
+          <button id="start-btn" class="cta-btn inline-flex items-center gap-2 text-white font-bold text-base md:text-lg px-10 py-3 rounded-xl">
+            Start Contest <i class="fa-solid fa-play text-sm relative z-10"></i>
+          </button>
+
+          <p class="text-xs text-slate-500">
+            <i class="fa-solid fa-circle-info mr-1"></i>
+            10 marks per problem &bull; repeat submissions on the same problem cost +2 min penalty each.
+          </p>
+        </div>
+
+        <p class="rise rise-5 text-[11px] text-slate-600 font-mono">// good luck, have fun &mdash; CPI IT Club</p>
+      </div>
+    </div>
+
+    <!-- ============ PAGE 2: CONTEST ============ -->
+    <div id="page-contest" class="hidden flex-col gap-4 flex-grow">
+
+      <!-- Contest toolbar with compact A–J problem chips -->
+      <div class="bg-ink-800/80 backdrop-blur rounded-xl border border-white/10 shadow-lg shadow-black/20 px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Problems</span>
+        <div id="problem-list" class="flex flex-wrap items-center gap-1.5">
+          <!-- letter chips injected -->
+        </div>
+        <span id="solved-count" class="text-[11px] font-bold text-emerald-300 font-mono">0/10</span>
+        <div class="ml-auto flex items-center gap-3">
+          <span class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 bg-white/5 border border-white/10 px-2.5 py-1 rounded-full">
+            <i class="fa-solid fa-cloud-arrow-up text-sky-400"></i><span id="total-subs" class="font-mono text-slate-200">0</span> subs
+          </span>
+          <span class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-2.5 py-1 rounded-full">
+            <i class="fa-solid fa-stopwatch"></i><span id="total-penalty" class="font-mono">0 min</span>
+          </span>
+          <button id="submit-contest-btn" class="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold px-5 py-2 rounded-lg shadow-md shadow-rose-600/25 active:scale-95 transition-all">
+            <i class="fa-solid fa-flag-checkered text-xs"></i> Finish Contest
+          </button>
+        </div>
+      </div>
+
+      <!-- Workspace: problem | editor -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-grow items-stretch">
+
+        <!-- LEFT: Problem statement -->
+        <div class="lg:col-span-5 flex flex-col bg-ink-800/80 backdrop-blur rounded-xl border border-white/10 overflow-hidden shadow-lg shadow-black/20 lg:max-h-[calc(100vh-200px)]">
+          <div class="px-5 py-3 border-b border-white/10 flex justify-between items-center bg-black/20">
+            <span id="problem-count-badge" class="inline-flex items-center gap-1.5 bg-sky-500/10 text-sky-300 border border-sky-500/30 text-xs font-bold px-3 py-1 rounded-full">Problem A</span>
+            <span id="problem-id-badge" class="text-[11px] text-slate-500 font-mono">py_task_01</span>
+          </div>
+
+          <div class="p-5 flex-grow overflow-y-auto nice-scroll space-y-6">
+            <div id="problem-info-block" class="fade-in">
+              <div class="flex items-center gap-2 flex-wrap mb-3">
+                <h3 id="problem-title" class="text-lg md:text-xl font-bold text-white tracking-tight">Even or Odd</h3>
+                <span class="text-[11px] font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full">Easy</span>
+                <span class="text-[11px] font-bold text-slate-400 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full">10 marks</span>
+              </div>
+              <p id="problem-desc" class="text-slate-300 text-sm leading-relaxed"></p>
+            </div>
+
+            <!-- Sample test cases -->
+            <div class="space-y-3">
+              <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Examples</h4>
+
+              <div class="rounded-lg border border-white/10 overflow-hidden">
+                <div class="bg-black/25 px-4 py-2 text-xs font-bold text-slate-400 border-b border-white/10">Example 1</div>
+                <div class="p-4 font-mono text-xs space-y-2 bg-black/10">
+                  <div><span class="text-slate-500 font-sans font-semibold">Input:</span> <span id="sample-input-1" class="text-slate-200 whitespace-pre-wrap block mt-1 bg-black/30 rounded px-3 py-1.5 border border-white/5">4</span></div>
+                  <div><span class="text-slate-500 font-sans font-semibold">Output:</span> <span id="sample-output-1" class="text-emerald-300 whitespace-pre-wrap block mt-1 bg-emerald-500/5 rounded px-3 py-1.5 border border-emerald-500/20">Even</span></div>
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-white/10 overflow-hidden">
+                <div class="bg-black/25 px-4 py-2 text-xs font-bold text-slate-400 border-b border-white/10">Example 2</div>
+                <div class="p-4 font-mono text-xs space-y-2 bg-black/10">
+                  <div><span class="text-slate-500 font-sans font-semibold">Input:</span> <span id="sample-input-2" class="text-slate-200 whitespace-pre-wrap block mt-1 bg-black/30 rounded px-3 py-1.5 border border-white/5">7</span></div>
+                  <div><span class="text-slate-500 font-sans font-semibold">Output:</span> <span id="sample-output-2" class="text-emerald-300 whitespace-pre-wrap block mt-1 bg-emerald-500/5 rounded px-3 py-1.5 border border-emerald-500/20">Odd</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-lg bg-sky-500/5 border border-sky-500/20 p-4 text-xs text-sky-200/90 leading-relaxed">
+              <i class="fa-solid fa-lightbulb text-sky-400 mr-1"></i>
+              Read input with <code class="font-mono bg-black/30 px-1 rounded">input()</code> and print your answer with <code class="font-mono bg-black/30 px-1 rounded">print()</code>. Match the expected output exactly.
+            </div>
+          </div>
+
+          <!-- Prev / Next -->
+          <div class="border-t border-white/10 p-3 flex gap-3 bg-black/20">
+            <button id="prev-btn" class="flex-1 inline-flex justify-center items-center gap-2 bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 text-sm font-semibold py-2.5 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-[0.98]">
+              <i class="fa-solid fa-arrow-left text-xs"></i> Prev
+            </button>
+            <button id="next-btn" class="flex-1 inline-flex justify-center items-center gap-2 bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-sm font-semibold py-2.5 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-[0.98] shadow-md shadow-sky-900/40">
+              Next <i class="fa-solid fa-arrow-right text-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT: Editor + console -->
+        <div class="lg:col-span-7 flex flex-col gap-4 lg:max-h-[calc(100vh-200px)]">
+
+          <!-- Editor card -->
+          <div class="bg-[#1e1e1e] rounded-xl border border-white/10 overflow-hidden flex flex-col flex-grow min-h-[340px] shadow-xl shadow-black/40">
+            <!-- Editor toolbar -->
+            <div class="bg-[#252526] px-4 py-2 border-b border-black/40 flex justify-between items-center gap-3 flex-wrap">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="font-mono text-xs text-slate-300 flex items-center gap-2 truncate">
+                  <i class="fa-solid fa-file-code text-sky-400"></i> <span id="editor-filename">A.py</span>
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="language-select" class="bg-[#3c3c3c] text-slate-200 text-xs font-medium rounded-md border border-black/30 px-2.5 py-1.5 focus:outline-none cursor-pointer" title="Language">
+                  <option selected>Python 3</option>
+                </select>
+                <button id="reset-code-btn" title="Clear editor" class="text-slate-400 hover:text-white text-xs px-2.5 py-1.5 rounded-md hover:bg-white/10 transition-colors">
+                  <i class="fa-solid fa-rotate-left"></i>
+                </button>
+                <button id="run-btn" class="inline-flex items-center gap-1.5 bg-[#3c3c3c] hover:bg-[#4a4a4a] text-white text-xs font-semibold px-4 py-1.5 rounded-md transition-colors active:scale-95">
+                  <i class="fa-solid fa-play text-emerald-400 text-[10px]"></i> Run
+                </button>
+                <button id="submit-btn" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-1.5 rounded-md transition-colors active:scale-95 shadow-sm shadow-emerald-900/40">
+                  <i class="fa-solid fa-cloud-arrow-up text-[10px]"></i> Submit
+                </button>
+              </div>
+            </div>
+
+            <!-- CodeMirror mounts here -->
+            <div id="editor-host" class="flex-grow min-h-[260px] relative"></div>
+
+            <!-- Editor status bar -->
+            <div class="bg-[#007acc] px-4 py-1 flex justify-between items-center text-[11px] text-white/90 font-medium select-none">
+              <span><i class="fa-brands fa-python mr-1"></i>Python 3 &bull; UTF-8 &bull; Spaces: 4 &bull; <span id="judge-status"><i class="fa-solid fa-circle-notch fa-spin"></i> Judge loading&hellip;</span></span>
+              <span id="cursor-pos" class="font-mono">Ln 1, Col 1</span>
+            </div>
+          </div>
+
+          <!-- Test result panel -->
+          <div class="bg-ink-800/80 backdrop-blur rounded-xl border border-white/10 overflow-hidden flex flex-col shadow-lg shadow-black/20 shrink-0">
+            <div class="px-4 pt-2.5 border-b border-white/10 flex items-center gap-1 bg-black/20">
+              <button data-tab="testcase" class="result-tab px-4 py-2 text-xs font-bold rounded-t-lg border-b-2 border-sky-400 text-sky-300">Testcases</button>
+              <button data-tab="result" class="result-tab px-4 py-2 text-xs font-bold rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-300">Judge</button>
+              <span id="run-verdict" class="ml-auto mb-1 text-xs font-bold hidden px-3 py-1 rounded-full"></span>
+            </div>
+            <div id="panel-testcase" class="p-4 h-[150px] overflow-y-auto nice-scroll font-mono text-xs text-slate-300 space-y-2">
+              <!-- filled dynamically -->
+            </div>
+            <div id="panel-result" class="hidden p-4 h-[150px] overflow-y-auto nice-scroll font-mono text-xs text-slate-300 space-y-2">
+              <span class="text-slate-500 font-sans"><b class="text-slate-300">Run</b> (Ctrl+Enter) tests your code on the samples for free. <b class="text-slate-300">Submit</b> records an official submission &mdash; the 2nd, 3rd&hellip; submission on a problem adds +2 min penalty each.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ PAGE 3: RESULT ============ -->
+    <div id="page-result" class="hidden max-w-4xl mx-auto space-y-6 py-6 w-full fade-in">
+      <div class="text-center space-y-2">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white text-3xl shadow-lg shadow-sky-500/25 mb-2">
+          <i class="fa-solid fa-award"></i>
+        </div>
+        <h2 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">Contest Completed</h2>
+        <p class="text-slate-400 text-sm">Compact Polytechnic Institute &bull; Python Contest 2026</p>
+        <div id="result-headline" class="inline-flex items-center gap-2 bg-ink-800/80 border border-sky-500/25 text-sky-200 px-4 py-1.5 rounded-full text-xs font-semibold mt-1">
+          <i class="fa-regular fa-clock text-sky-400"></i> <span id="result-headline-text">Solved 0/10 &bull; Time 0m 0s</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-ink-800/80 backdrop-blur p-6 rounded-2xl border border-white/10 text-center flex flex-col justify-center items-center space-y-2 shadow-lg shadow-black/25">
+          <span class="text-xs text-slate-500 font-bold uppercase tracking-wider">Final Score</span>
+          <div class="text-4xl md:text-5xl font-black gradient-text font-mono tabular-nums" id="result-score">0 / 100</div>
+          <div id="result-penalty" class="text-xs font-bold text-amber-300 font-mono"><i class="fa-solid fa-stopwatch mr-1"></i>Penalty: 0 min</div>
+          <div id="result-time" class="text-xs font-bold text-sky-300 font-mono"><i class="fa-regular fa-clock mr-1"></i>Time: 0m 0s</div>
+          <div id="score-grade" class="text-xs font-bold py-1.5 px-4 mt-1 rounded-full bg-white/5 text-slate-300 border border-white/10">N/A</div>
+        </div>
+
+        <div class="bg-ink-800/80 backdrop-blur p-6 rounded-2xl border border-white/10 space-y-3 shadow-lg shadow-black/25">
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Submission Summary</h3>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between items-center">
+              <span class="text-slate-300">Solved</span>
+              <span id="summary-solved" class="text-emerald-400 font-bold font-mono">0</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-300">Rejected</span>
+              <span id="summary-rejected" class="text-rose-400 font-bold font-mono">0</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-300">Not Submitted</span>
+              <span id="summary-unsubmitted" class="text-slate-400 font-bold font-mono">0</span>
+            </div>
+            <div class="flex justify-between items-center border-t border-white/10 pt-2">
+              <span class="text-slate-300">Total Submissions</span>
+              <span id="summary-subs" class="text-sky-300 font-bold font-mono">0</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-300">Total Penalty</span>
+              <span id="summary-penalty" class="text-amber-300 font-bold font-mono">0 min</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-300">Time Taken</span>
+              <span id="summary-time" class="text-sky-300 font-bold font-mono">0m 0s</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-ink-800/80 backdrop-blur p-6 rounded-2xl border border-white/10 flex flex-col justify-center space-y-2 shadow-lg shadow-black/25">
+          <h3 class="text-base font-bold text-white">Evaluation Finished</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Accepted = 10 marks, syntax errors keep partial credit (8), wrong answers earn 0. Every extra submission on the same problem added +2 min penalty.
+          </p>
+          <button id="restart-btn" class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-sm font-bold py-2.5 px-4 rounded-lg mt-3 active:scale-95 transition-all shadow-md shadow-sky-900/40">
+            <i class="fa-solid fa-arrow-rotate-right text-xs"></i> Try Again
+          </button>
+        </div>
+      </div>
+
+      <!-- Detailed breakdown -->
+      <div class="bg-ink-800/80 backdrop-blur rounded-2xl border border-white/10 overflow-hidden shadow-lg shadow-black/25">
+        <div class="px-6 py-4 border-b border-white/10 bg-black/20 flex items-center justify-between">
+          <h3 class="font-bold text-white text-base">Problem-by-Problem Standings</h3>
+          <span class="text-[11px] text-slate-500 font-semibold uppercase tracking-wider hidden sm:inline">Verdict &bull; Subs &bull; Penalty</span>
+        </div>
+        <div class="divide-y divide-white/5" id="result-breakdown-list"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ================= LOGIC ================= -->
+  <script>
+  "use strict";
+
+  // ============ Problem Set ============
+  const problems = [
+    { id: "py_task_01", title: "Even or Odd",
+      desc: "Write a Python program that reads a number as input and prints 'Even' if it's even, or 'Odd' if it's odd.",
+      testInput1: "12", expected1: "Even", testInput2: "7", expected2: "Odd" },
+    { id: "py_task_02", title: "Positive, Negative or Zero",
+      desc: "Read a number and print 'Positive', 'Negative', or 'Zero' depending on its value.",
+      testInput1: "-5", expected1: "Negative", testInput2: "0", expected2: "Zero" },
+    { id: "py_task_03", title: "Largest of Two Numbers",
+      desc: "Read two integers given on a single line, separated by a space, and print the larger value. (Tip: a, b = map(int, input().split()))",
+      testInput1: "25 42", expected1: "42", testInput2: "99 12", expected2: "99" },
+    { id: "py_task_04", title: "Largest of Three Numbers",
+      desc: "Read three integers given on a single line, separated by spaces, and output the largest of the three. (Tip: a, b, c = map(int, input().split()))",
+      testInput1: "10 40 20", expected1: "40", testInput2: "5 2 9", expected2: "9" },
+    { id: "py_task_05", title: "Sum of 1 to N",
+      desc: "Given a positive integer N from input, compute and print the sum of all integers from 1 up to N.",
+      testInput1: "5", expected1: "15", testInput2: "100", expected2: "5050" },
+    { id: "py_task_06", title: "Factorial",
+      desc: "Calculate the factorial of a given integer N from standard input.",
+      testInput1: "5", expected1: "120", testInput2: "3", expected2: "6" },
+    { id: "py_task_07", title: "Prime Number Check",
+      desc: "Determine whether the given input integer is prime. Print 'Prime' or 'Not Prime'.",
+      testInput1: "7", expected1: "Prime", testInput2: "4", expected2: "Not Prime" },
+    { id: "py_task_08", title: "Fibonacci Series",
+      desc: "Generate the first N elements of the Fibonacci series and print them space-separated.",
+      testInput1: "5", expected1: "0 1 1 2 3", testInput2: "3", expected2: "0 1 1" },
+    { id: "py_task_09", title: "Reverse a Number",
+      desc: "Given an integer, reverse its digits and print the result. (e.g., 1234 -> 4321)",
+      testInput1: "1234", expected1: "4321", testInput2: "709", expected2: "907" },
+    { id: "py_task_10", title: "Palindrome Number Check",
+      desc: "Check if the input string or number reads the same backward as forward. Output 'Palindrome' or 'Not Palindrome'.",
+      testInput1: "121", expected1: "Palindrome", testInput2: "123", expected2: "Not Palindrome" },
+  ];
+
+  // ============ Contest rules ============
+  const TOTAL = problems.length;
+  const perQuestionMark = 10;      // Accepted
+  const syntaxErrorMark = 8;       // partial credit for syntax errors
+  const PENALTY_PER_EXTRA_SUB = 2; // minutes added for every submission after the first on a problem
+
+  const letterOf = (i) => String.fromCharCode(65 + i); // A, B, C ...
+
+  // ============ State ============
+  let activeQuestionIndex = 0;
+  let userAnswers = problems.map(() => "");   // editor starts EMPTY — no boilerplate
+  // Per-problem submission tracking (Codeforces-style)
+  let problemState = problems.map(() => ({
+    submissions: 0,     // official submissions made
+    solved: false,      // ever received Accepted
+    lastVerdict: null,  // "Accepted" | "Wrong Answer" | "Syntax Error"
+    bestMarks: 0,       // best marks earned across submissions
+    lastCode: null,     // most recently submitted source (for review after the contest)
+  }));
+  let timerInterval = null;
+  let countdownInterval = null;
+  let totalSeconds = 0;
+  let contestStartMs = 0;      // wall-clock start of the contest
+  let lastSubmissionMs = 0;    // moment of the most recent official submission
+
+  function formatDuration(ms) {
+    const totalSec = Math.max(0, Math.round(ms / 1000));
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return m + "m " + s + "s";
+  }
+
+  const penaltyOf = (st) => Math.max(0, st.submissions - 1) * PENALTY_PER_EXTRA_SUB;
+  const totalPenalty = () => problemState.reduce((acc, st) => acc + penaltyOf(st), 0);
+  const totalSubmissions = () => problemState.reduce((acc, st) => acc + st.submissions, 0);
+  const solvedCount = () => problemState.filter((st) => st.solved).length;
+
+  // ============ DOM ============
+  const $ = (id) => document.getElementById(id);
+  const pageHome = $("page-home"), pageContest = $("page-contest"), pageResult = $("page-result");
+  const activeTimerContainer = $("active-timer-container"), liveTimer = $("live-timer");
+  const contestStatus = $("contest-status"), contestStatusText = $("contest-status-text");
+  const statusPing = $("status-ping"), statusDot = $("status-dot");
+  const headerPenalty = $("header-penalty"), headerPenaltyVal = $("header-penalty-val");
+  const startBtn = $("start-btn"), timeSelect = $("time-select");
+  const problemListEl = $("problem-list");
+  const problemCountBadge = $("problem-count-badge"), problemIdBadge = $("problem-id-badge");
+  const problemTitle = $("problem-title"), problemDesc = $("problem-desc");
+  const sampleInput1 = $("sample-input-1"), sampleOutput1 = $("sample-output-1");
+  const sampleInput2 = $("sample-input-2"), sampleOutput2 = $("sample-output-2");
+  const prevBtn = $("prev-btn"), nextBtn = $("next-btn");
+  const runBtn = $("run-btn"), submitBtn = $("submit-btn"), resetCodeBtn = $("reset-code-btn");
+  const submitContestBtn = $("submit-contest-btn");
+  const panelTestcase = $("panel-testcase"), panelResult = $("panel-result");
+  const runVerdict = $("run-verdict"), cursorPos = $("cursor-pos");
+  const editorFilename = $("editor-filename");
+  const resultScore = $("result-score"), scoreGrade = $("score-grade"), resultPenalty = $("result-penalty");
+  const summarySolved = $("summary-solved"), summaryRejected = $("summary-rejected"), summaryUnsubmitted = $("summary-unsubmitted");
+  const summarySubs = $("summary-subs"), summaryPenalty = $("summary-penalty");
+  const resultBreakdownList = $("result-breakdown-list"), restartBtn = $("restart-btn");
+
+  // Toggle "View Submitted Code" previews on the scorecard (event delegation)
+  resultBreakdownList.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-view-code]");
+    if (!btn) return;
+    const panel = $("code-view-" + btn.dataset.viewCode);
+    const nowHidden = panel.classList.toggle("hidden");
+    btn.innerHTML = nowHidden
+      ? '<i class="fa-solid fa-code"></i> View Code'
+      : '<i class="fa-solid fa-chevron-up"></i> Hide Code';
+  });
+
+  // ============ Countdown to contest day (home page banner) ============
+  const CONTEST_DATE = new Date("2026-07-18T10:00:00");
+  function updateCountdown() {
+    const diff = CONTEST_DATE - new Date();
+    if (diff <= 0) {
+      $("countdown-banner").innerHTML =
+        '<span class="text-xs font-bold uppercase tracking-wider text-emerald-300"><i class="fa-solid fa-bolt mr-1.5"></i>It\'s Contest Day &mdash; Good Luck!</span>';
+      clearInterval(countdownInterval);
+      return;
+    }
+    const s = Math.floor(diff / 1000);
+    $("cd-days").textContent  = String(Math.floor(s / 86400));
+    $("cd-hours").textContent = String(Math.floor((s % 86400) / 3600)).padStart(2, "0");
+    $("cd-mins").textContent  = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+    $("cd-secs").textContent  = String(s % 60).padStart(2, "0");
+  }
+  updateCountdown();
+  countdownInterval = setInterval(updateCountdown, 1000);
+
+  // ============ Code Editor (CodeMirror, VS Code-like) ============
+  const editor = CodeMirror($("editor-host"), {
+    value: "",
+    mode: "python",
+    theme: "vscode-dark",
+    lineNumbers: true,
+    indentUnit: 4,
+    tabSize: 4,
+    indentWithTabs: false,
+    smartIndent: true,
+    electricChars: true,
+    styleActiveLine: true,
+    matchBrackets: true,
+    autoCloseBrackets: { pairs: "()[]{}''\"\"", closeBefore: ")]}:,;", triples: "'\"" },
+    lineWrapping: false,
+    scrollbarStyle: "native",
+    viewportMargin: 20,
+    extraKeys: {
+      Tab: (cm) => {
+        if (cm.somethingSelected()) cm.indentSelection("add");
+        else cm.replaceSelection("    ", "end");
+      },
+      "Shift-Tab": (cm) => cm.indentSelection("subtract"),
+      "Ctrl-Enter": () => runCodeTest(),
+      "Ctrl-/": "toggleComment",
+    },
+  });
+
+  editor.on("cursorActivity", () => {
+    const c = editor.getCursor();
+    cursorPos.textContent = "Ln " + (c.line + 1) + ", Col " + (c.ch + 1);
+  });
+
+  // Auto-save draft; refresh sidebar only when the attempted-state flips (keeps typing cheap)
+  editor.on("change", () => {
+    const wasAttempted = userAnswers[activeQuestionIndex].trim() !== "";
+    userAnswers[activeQuestionIndex] = editor.getValue();
+    const isAttempted = userAnswers[activeQuestionIndex].trim() !== "";
+    if (wasAttempted !== isAttempted) renderProblemList();
+  });
+
+  // ============ Navigation guard ============
+  // Fixes the intermittent "skipped problem" bug: a double-click (or a bouncing
+  // mouse button) fired the Next handler twice within milliseconds, advancing two
+  // problems at once. Any navigation within 350ms of the previous one is ignored.
+  let lastNavAt = 0;
+  function navAllowed() {
+    const now = performance.now();
+    if (now - lastNavAt < 350) return false;
+    lastNavAt = now;
+    return true;
+  }
+
+  // ============ Problem chips (A–J, compact toolbar navigation) ============
+  function renderProblemList() {
+    problemListEl.innerHTML = "";
+    problems.forEach((prob, i) => {
+      const st = problemState[i];
+      const isCurrent = i === activeQuestionIndex;
+      const attempted = userAnswers[i].trim() !== "";
+
+      let cls = "plist-item relative w-9 h-9 rounded-lg border text-xs font-black flex items-center justify-center ";
+      if (isCurrent)               cls += "bg-gradient-to-br from-sky-500 to-indigo-600 text-white border-transparent shadow-md shadow-sky-900/50";
+      else if (st.solved)          cls += "bg-emerald-500/10 text-emerald-300 border-emerald-500/40 hover:border-emerald-400/70";
+      else if (st.submissions > 0) cls += "bg-rose-500/10 text-rose-300 border-rose-500/40 hover:border-rose-400/70";
+      else if (attempted)          cls += "bg-amber-500/10 text-amber-300 border-amber-500/40 hover:border-amber-400/70";
+      else                         cls += "bg-white/5 text-slate-400 border-white/10 hover:border-sky-400/60 hover:text-sky-300";
+
+      // Tiny corner status badge on top of the chip
+      let corner = "";
+      if (st.solved)               corner = '<i class="fa-solid fa-circle-check absolute -top-1.5 -right-1.5 text-[11px] text-emerald-400 bg-ink-800 rounded-full"></i>';
+      else if (st.submissions > 0) corner = '<i class="fa-solid fa-circle-xmark absolute -top-1.5 -right-1.5 text-[11px] text-rose-400 bg-ink-800 rounded-full"></i>';
+      else if (attempted)          corner = '<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-ink-800"></span>';
+
+      const pen = penaltyOf(st);
+      const btn = document.createElement("button");
+      btn.className = cls;
+      btn.innerHTML = letterOf(i) + corner;
+      btn.title = letterOf(i) + ". " + prob.title +
+        (st.submissions > 0 ? " — " + st.submissions + " sub" + (st.submissions > 1 ? "s" : "") + (pen > 0 ? ", +" + pen + " min" : "") : "");
+      btn.addEventListener("click", () => {
+        if (i !== activeQuestionIndex && navAllowed()) loadQuestion(i);
+      });
+      problemListEl.appendChild(btn);
+    });
+
+    $("solved-count").textContent = solvedCount() + "/" + TOTAL;
+    $("total-subs").textContent = totalSubmissions();
+    $("total-penalty").textContent = totalPenalty() + " min";
+    headerPenaltyVal.textContent = totalPenalty() + "m";
+  }
+
+  // ============ Question loading ============
+  function loadQuestion(index) {
+    userAnswers[activeQuestionIndex] = editor.getValue();
+    activeQuestionIndex = index;
+    const prob = problems[index];
+
+    const infoBlock = $("problem-info-block");
+    infoBlock.classList.remove("fade-in");
+    void infoBlock.offsetWidth;
+    infoBlock.classList.add("fade-in");
+
+    problemCountBadge.textContent = "Problem " + letterOf(index);
+    problemIdBadge.textContent = prob.id;
+    problemTitle.textContent = letterOf(index) + ". " + prob.title;
+    problemDesc.textContent = prob.desc;
+    sampleInput1.textContent = prob.testInput1;
+    sampleOutput1.textContent = prob.expected1;
+    sampleInput2.textContent = prob.testInput2;
+    sampleOutput2.textContent = prob.expected2;
+    editorFilename.textContent = letterOf(index) + ".py";
+
+    // Load draft into editor with a fresh undo history per problem
+    editor.setValue(userAnswers[index]);
+    editor.clearHistory();
+    editor.focus();
+    editor.setCursor({ line: 0, ch: 0 });
+
+    renderTestcases(prob);
+    resetRunPanel();
+    renderProblemList();
+
+    prevBtn.disabled = (index === 0);
+    nextBtn.disabled = (index === TOTAL - 1);
+  }
+
+  function renderTestcases(prob) {
+    panelTestcase.innerHTML = "";
+    [[prob.testInput1, prob.expected1], [prob.testInput2, prob.expected2]].forEach(([inp, out], i) => {
+      const div = document.createElement("div");
+      div.className = "flex flex-wrap gap-x-6 gap-y-1 items-start border border-white/10 rounded-lg px-3 py-2 bg-black/20";
+      div.innerHTML =
+        '<span class="font-sans font-bold text-slate-500 text-[11px] w-full">Case ' + (i + 1) + '</span>' +
+        '<span><span class="text-slate-500">stdin:</span> <span class="text-slate-200 whitespace-pre">' + escapeHtml(inp) + '</span></span>' +
+        '<span><span class="text-slate-500">expected:</span> <span class="text-emerald-300 whitespace-pre">' + escapeHtml(out) + '</span></span>';
+      panelTestcase.appendChild(div);
+    });
+  }
+
+  function resetRunPanel() {
+    panelResult.innerHTML = '<span class="text-slate-500 font-sans"><b class="text-slate-300">Run</b> (Ctrl+Enter) tests your code on the samples for free. <b class="text-slate-300">Submit</b> records an official submission &mdash; the 2nd, 3rd&hellip; submission on a problem adds +2 min penalty each.</span>';
+    runVerdict.classList.add("hidden");
+    switchTab("testcase");
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  // ============ Result panel tabs ============
+  document.querySelectorAll(".result-tab").forEach((tab) => {
+    tab.addEventListener("click", () => switchTab(tab.dataset.tab));
+  });
+
+  function switchTab(name) {
+    document.querySelectorAll(".result-tab").forEach((t) => {
+      const active = t.dataset.tab === name;
+      t.classList.toggle("border-sky-400", active);
+      t.classList.toggle("text-sky-300", active);
+      t.classList.toggle("border-transparent", !active);
+      t.classList.toggle("text-slate-500", !active);
+    });
+    panelTestcase.classList.toggle("hidden", name !== "testcase");
+    panelResult.classList.toggle("hidden", name !== "result");
+  }
+
+  // ============ Python simulation engine ============
+  function simulatePython(code, inputVal, targetIndex) {
+    if (code.trim() === "") {
+      return { isError: false, output: "" };
+    }
+
+    const opens = (code.match(/\(/g) || []).length;
+    const closes = (code.match(/\)/g) || []).length;
+    if (opens !== closes) {
+      return { isError: true, output: "SyntaxError: unmatched parentheses" };
+    }
+
+    const lines = code.split("\n");
+    for (let i = 0; i < lines.length - 1; i++) {
+      if (lines[i].trim().endsWith(":") && lines[i + 1].trim() && !/^\s+/.test(lines[i + 1])) {
+        return { isError: true, output: "IndentationError: expected an indented block after statement on line " + (i + 1) };
+      }
+    }
+
+    if (!/\bprint\s*\(/.test(code)) {
+      return { isError: false, output: "" };
+    }
+
+    // Tokens may be separated by spaces or newlines depending on the problem
+    const inputLines = inputVal.trim().split(/\s+/);
+    const firstNum = parseInt(inputLines[0]);
+    const secondNum = parseInt(inputLines[1] || "0");
+    const thirdNum = parseInt(inputLines[2] || "0");
+
+    switch (targetIndex) {
+      case 0:
+        return { isError: false, output: (firstNum % 2 === 0) ? "Even" : "Odd" };
+      case 1:
+        if (firstNum > 0) return { isError: false, output: "Positive" };
+        if (firstNum < 0) return { isError: false, output: "Negative" };
+        return { isError: false, output: "Zero" };
+      case 2:
+        return { isError: false, output: String(Math.max(firstNum, secondNum)) };
+      case 3:
+        return { isError: false, output: String(Math.max(firstNum, secondNum, thirdNum)) };
+      case 4: {
+        let sum = 0;
+        for (let i = 1; i <= firstNum; i++) sum += i;
+        return { isError: false, output: String(sum) };
+      }
+      case 5: {
+        let fact = 1;
+        for (let i = 1; i <= firstNum; i++) fact *= i;
+        return { isError: false, output: String(fact) };
+      }
+      case 6: {
+        if (firstNum <= 1) return { isError: false, output: "Not Prime" };
+        let isPrime = true;
+        for (let i = 2; i < firstNum; i++) {
+          if (firstNum % i === 0) isPrime = false;
+        }
+        return { isError: false, output: isPrime ? "Prime" : "Not Prime" };
+      }
+      case 7: {
+        let a = 0, b = 1;
+        const arr = [];
+        for (let i = 0; i < firstNum; i++) {
+          arr.push(a);
+          const next = a + b;
+          a = b;
+          b = next;
+        }
+        return { isError: false, output: arr.join(" ") };
+      }
+      case 8: {
+        const rev = inputVal.split("").reverse().join("");
+        return { isError: false, output: rev };
+      }
+      case 9: {
+        const rev = inputVal.split("").reverse().join("");
+        return { isError: false, output: (inputVal === rev) ? "Palindrome" : "Not Palindrome" };
+      }
+    }
+    return { isError: false, output: "" };
+  }
+
+  // ============ Real Python judge (Pyodide) ============
+  // Executes the contestant's actual code against each test's stdin and captures
+  // stdout. Verdict rules (applied identically for every problem):
+  //   - Syntax/Indentation error  -> "Syntax Error", 2-mark penalty (8 marks)
+  //   - Runs but output != expected (strict) -> "Wrong Answer", 0 marks
+  //   - Runtime error / time limit -> 0 marks
+  //   - Exact match on all tests  -> "Accepted", full 10 marks
+  let pyodide = null;
+  let judgeReady = false;
+  const judgeStatusEl = $("judge-status");
+
+  const JUDGE_PY = `
+import sys, io
+
+def _judge(code, stdin_text):
+    try:
+        compiled = compile(code, "solution.py", "exec")
+    except (SyntaxError, IndentationError, TabError) as e:
+        line = e.lineno if e.lineno else "?"
+        return ("syntax", "", f"{type(e).__name__}: {e.msg} (line {line})")
+
+    old_stdin, old_stdout = sys.stdin, sys.stdout
+    sys.stdin = io.StringIO(stdin_text)
+    out = io.StringIO()
+    sys.stdout = out
+
+    count = 0
+    def tracer(frame, event, arg):
+        nonlocal count
+        count += 1
+        if count > 2_000_000:
+            raise TimeoutError()
+        return tracer
+
+    status, err = "ok", ""
+    try:
+        sys.settrace(tracer)
+        exec(compiled, {"__name__": "__main__"})
+    except TimeoutError:
+        status, err = "tle", "Time Limit Exceeded (possible infinite loop)"
+    except SystemExit:
+        pass
+    except EOFError:
+        status, err = "runtime", "EOFError: program asked for more input than the test provides"
+    except BaseException as e:
+        status, err = "runtime", f"{type(e).__name__}: {e}"
+    finally:
+        sys.settrace(None)
+        sys.stdin, sys.stdout = old_stdin, old_stdout
+
+    return (status, out.getvalue(), err)
+`;
+
+  const pyodidePromise = (async () => {
+    try {
+      if (typeof loadPyodide !== "function") throw new Error("pyodide script not loaded");
+      pyodide = await loadPyodide();
+      pyodide.runPython(JUDGE_PY);
+      judgeReady = true;
+      judgeStatusEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> Judge ready';
+    } catch (e) {
+      judgeStatusEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Judge offline (basic checks only)';
+    }
+  })();
+
+  // Runs code once with the given stdin. Returns { status, output, error }.
+  function runPy(code, stdinText) {
+    const fn = pyodide.globals.get("_judge");
+    const proxy = fn(code, stdinText);
+    const [status, output, error] = proxy.toJs();
+    proxy.destroy();
+    fn.destroy();
+    return { status, output: String(output).replace(/\r/g, ""), error };
+  }
+
+  // ============ Judging ============
+  // Runs both tests and returns a verdict string + case details.
+  async function judgeCode(code, idx) {
+    await pyodidePromise;
+    if (!judgeReady) return judgeCodeSim(code, idx);   // offline fallback
+
+    const prob = problems[idx];
+    const tests = [
+      { n: 1, input: prob.testInput1, expected: prob.expected1 },
+      { n: 2, input: prob.testInput2, expected: prob.expected2 },
+    ];
+
+    const cases = [];
+    let allPassed = true;
+    for (const t of tests) {
+      const r = runPy(code, t.input);
+      if (r.status === "syntax") {
+        return { verdict: "Syntax Error", marks: syntaxErrorMark, error: r.error, cases: [] };
+      }
+      if (r.status === "tle") {
+        return { verdict: "Time Limit Exceeded", marks: 0, error: "On test " + t.n + ": " + r.error, cases: [] };
+      }
+      if (r.status === "runtime") {
+        return { verdict: "Runtime Error", marks: 0, error: "On test " + t.n + ": " + r.error, cases: [] };
+      }
+      // STRICT comparison: the full printed output must match the expected output
+      // exactly (only surrounding whitespace / the final newline is ignored).
+      const passed = r.output.trim() === t.expected.trim();
+      if (!passed) allPassed = false;
+      cases.push({ n: t.n, input: t.input, expected: t.expected, actual: r.output, passed });
+    }
+
+    return {
+      verdict: allPassed ? "Accepted" : "Wrong Answer",
+      marks: allPassed ? perQuestionMark : 0,
+      error: null,
+      cases,
+    };
+  }
+
+  // Fallback judge used only if Pyodide could not load (e.g. no internet).
+  function judgeCodeSim(code, idx) {
+    const prob = problems[idx];
+    const res1 = simulatePython(code, prob.testInput1, idx);
+    if (res1.isError) {
+      return { verdict: "Syntax Error", marks: syntaxErrorMark, error: res1.output, cases: [] };
+    }
+    const res2 = simulatePython(code, prob.testInput2, idx);
+    const t1 = res1.output.trim() === prob.expected1.trim();
+    const t2 = res2.output.trim() === prob.expected2.trim();
+    return {
+      verdict: (t1 && t2) ? "Accepted" : "Wrong Answer",
+      marks: (t1 && t2) ? perQuestionMark : 0,
+      error: null,
+      cases: [
+        { n: 1, input: prob.testInput1, expected: prob.expected1, actual: res1.output, passed: t1 },
+        { n: 2, input: prob.testInput2, expected: prob.expected2, actual: res2.output, passed: t2 },
+      ],
+    };
+  }
+
+  // Records an official submission for problem idx. Returns the judge result.
+  async function recordSubmission(idx, code) {
+    const st = problemState[idx];
+    st.submissions++;
+    lastSubmissionMs = Date.now();
+    const result = await judgeCode(code, idx);
+    st.lastVerdict = result.verdict;
+    if (result.verdict === "Accepted") st.solved = true;
+    st.bestMarks = Math.max(st.bestMarks, result.marks);
+    st.lastCode = code;   // kept so the contestant can review submitted solutions later
+    return result;
+  }
+
+  const JUDGING_HTML = '<span class="text-slate-400 font-sans"><i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>Judging&hellip;</span>';
+
+  // ============ Run (free, samples only) ============
+  async function runCodeTest() {
+    const code = editor.getValue();
+    switchTab("result");
+
+    if (code.trim() === "") {
+      panelResult.innerHTML = '<span class="text-amber-300 font-sans font-semibold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Editor is empty — write your solution first.</span>';
+      runVerdict.classList.add("hidden");
+      return;
+    }
+
+    panelResult.innerHTML = JUDGING_HTML;
+    runVerdict.classList.add("hidden");
+    const result = await judgeCode(code, activeQuestionIndex);
+    renderJudgeResult(result, null);
+  }
+
+  // ============ Submit (official, penalties apply) ============
+  async function submitProblem() {
+    const code = editor.getValue();
+    const idx = activeQuestionIndex;
+    const st = problemState[idx];
+    switchTab("result");
+
+    if (code.trim() === "") {
+      panelResult.innerHTML = '<span class="text-amber-300 font-sans font-semibold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Nothing to submit — the editor is empty.</span>';
+      runVerdict.classList.add("hidden");
+      return;
+    }
+    if (st.solved) {
+      panelResult.innerHTML = '<span class="text-emerald-300 font-sans font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>Problem ' + letterOf(idx) + ' is already Accepted — no need to resubmit.</span>';
+      showVerdict("Accepted", "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30");
+      return;
+    }
+
+    userAnswers[idx] = code;
+    panelResult.innerHTML = JUDGING_HTML;
+    runVerdict.classList.add("hidden");
+    const result = await recordSubmission(idx, code);
+    const pen = penaltyOf(problemState[idx]);
+    const note =
+      '<div class="rounded-lg border border-white/10 bg-black/25 px-4 py-2.5 mb-2 font-sans text-[11px] text-slate-400">' +
+      '<b class="text-slate-200">Submission #' + st.submissions + "</b> for Problem " + letterOf(idx) +
+      (st.submissions > 1
+        ? ' &mdash; <span class="text-amber-300 font-bold">+' + PENALTY_PER_EXTRA_SUB + " min penalty</span> (this problem: +" + pen + " min total)"
+        : " &mdash; first submission, no penalty") +
+      "</div>";
+
+    renderJudgeResult(result, note);
+    renderProblemList();
+  }
+
+  function renderJudgeResult(result, prefixHtml) {
+    let html = prefixHtml || "";
+    if (result.error) {
+      const isSyntax = result.verdict === "Syntax Error";
+      html +=
+        '<div class="rounded-lg border ' + (isSyntax ? "border-orange-500/30 bg-orange-500/10" : "border-rose-500/30 bg-rose-500/10") + ' px-4 py-3">' +
+        '<div class="font-sans font-bold ' + (isSyntax ? "text-orange-300" : "text-rose-300") + ' text-xs mb-1"><i class="fa-solid fa-circle-xmark mr-1"></i>' + escapeHtml(result.verdict) + "</div>" +
+        '<div class="' + (isSyntax ? "text-orange-200" : "text-rose-200") + '">' + escapeHtml(result.error) + "</div>" +
+        (isSyntax ? '<div class="font-sans text-[11px] text-orange-300/70 mt-1.5">Syntax errors keep partial credit: 10 &minus; 2 penalty = ' + syntaxErrorMark + " marks.</div>" : "") +
+        "</div>";
+      showVerdict(result.verdict, isSyntax
+        ? "bg-orange-500/15 text-orange-300 border border-orange-500/30"
+        : "bg-rose-500/15 text-rose-300 border border-rose-500/30");
+    } else {
+      result.cases.forEach((c) => { html += renderCaseResult(c.n, c.input, c.expected, c.actual, c.passed); });
+      if (result.verdict === "Accepted") showVerdict("Accepted", "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30");
+      else showVerdict("Wrong Answer", "bg-rose-500/15 text-rose-300 border border-rose-500/30");
+    }
+    panelResult.innerHTML = html;
+  }
+
+  function renderCaseResult(n, input, expected, actual, passed) {
+    return (
+      '<div class="rounded-lg border ' + (passed ? "border-emerald-500/25 bg-emerald-500/5" : "border-rose-500/25 bg-rose-500/5") + ' px-4 py-2.5 mb-2">' +
+      '<div class="flex items-center justify-between mb-1">' +
+      '<span class="font-sans font-bold text-[11px] ' + (passed ? "text-emerald-300" : "text-rose-300") + '">Case ' + n + " " +
+      (passed ? '<i class="fa-solid fa-check ml-1"></i> Passed' : '<i class="fa-solid fa-xmark ml-1"></i> Failed') + "</span></div>" +
+      '<div class="flex flex-wrap gap-x-6 gap-y-0.5">' +
+      '<span><span class="text-slate-500">stdin:</span> <span class="text-slate-200 whitespace-pre">' + escapeHtml(input) + "</span></span>" +
+      '<span><span class="text-slate-500">expected:</span> <span class="text-slate-200 whitespace-pre">' + escapeHtml(expected) + "</span></span>" +
+      '<span><span class="text-slate-500">got:</span> <span class="' + (passed ? "text-emerald-300" : "text-rose-300") + ' whitespace-pre">' + escapeHtml(actual || "(no output)") + "</span></span>" +
+      "</div></div>"
+    );
+  }
+
+  function showVerdict(text, cls) {
+    runVerdict.textContent = text;
+    runVerdict.className = "ml-auto mb-1 text-xs font-bold px-3 py-1 rounded-full " + cls;
+  }
+
+  // ============ Contest finish & scorecard ============
+  async function processSubmission() {
+    userAnswers[activeQuestionIndex] = editor.getValue();
+    clearInterval(timerInterval);
+    activeTimerContainer.classList.add("hidden");
+    activeTimerContainer.classList.remove("flex");
+    setContestStatus("Finished", "slate");
+
+    // Problems with code but never officially submitted get one free auto-submission
+    for (let idx = 0; idx < TOTAL; idx++) {
+      if (problemState[idx].submissions === 0 && userAnswers[idx].trim() !== "") {
+        await recordSubmission(idx, userAnswers[idx]);
+      }
+    }
+
+    let finalScore = 0, nSolved = 0, nRejected = 0, nUnsubmitted = 0;
+    let breakdownHtml = "";
+
+    problems.forEach((prob, idx) => {
+      const st = problemState[idx];
+      finalScore += st.bestMarks;
+
+      let statusBadge;
+      const badge = (cls, label) =>
+        '<span class="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-full border ' + cls + '">' + label + "</span>";
+
+      if (st.submissions === 0) {
+        nUnsubmitted++;
+        statusBadge = badge("bg-white/5 text-slate-400 border-white/10", "Not Submitted");
+      } else if (st.solved) {
+        nSolved++;
+        statusBadge = badge("bg-emerald-500/10 text-emerald-300 border-emerald-500/30", '<i class="fa-solid fa-check mr-1.5"></i>Accepted (+' + perQuestionMark + ")");
+      } else if (st.lastVerdict === "Syntax Error") {
+        nRejected++;
+        statusBadge = badge("bg-orange-500/10 text-orange-300 border-orange-500/30", "Syntax Error (+" + syntaxErrorMark + ")");
+      } else {
+        nRejected++;
+        // "Wrong Answer", "Runtime Error", or "Time Limit Exceeded" — all worth 0
+        statusBadge = badge("bg-rose-500/10 text-rose-300 border-rose-500/30", escapeHtml(st.lastVerdict || "Wrong Answer") + " (0)");
+      }
+
+      const pen = penaltyOf(st);
+      const meta = st.submissions === 0
+        ? "No submissions"
+        : st.submissions + " submission" + (st.submissions > 1 ? "s" : "") +
+          (pen > 0 ? ' &middot; <span class="text-amber-300">+' + pen + " min penalty</span>" : " &middot; no penalty");
+
+      // "View Submitted Code" toggle for every problem that has an official submission
+      const viewBtn = st.submissions > 0
+        ? '<button data-view-code="' + idx + '" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-sky-300 bg-sky-500/10 border border-sky-500/30 hover:bg-sky-500/20 px-3 py-1.5 rounded-full transition-colors active:scale-95">' +
+          '<i class="fa-solid fa-code"></i> View Code</button>'
+        : "";
+      const codeBlock = st.submissions > 0
+        ? '<div id="code-view-' + idx + '" class="hidden mt-1">' +
+          '<div class="rounded-lg overflow-hidden border border-white/10">' +
+          '<div class="bg-black/40 px-4 py-1.5 text-[11px] font-mono text-slate-400 flex items-center justify-between">' +
+          '<span><i class="fa-solid fa-file-code text-sky-400 mr-1.5"></i>' + letterOf(idx) + '.py &mdash; last submitted</span>' +
+          '<span class="' + (st.solved ? "text-emerald-400" : "text-rose-400") + ' font-bold">' + escapeHtml(st.lastVerdict || "") + "</span></div>" +
+          '<pre class="bg-[#1e1e1e] text-slate-200 font-mono text-xs leading-relaxed p-4 overflow-x-auto nice-scroll whitespace-pre">' + escapeHtml(st.lastCode || "") + "</pre>" +
+          "</div></div>"
+        : "";
+
+      breakdownHtml +=
+        '<div class="px-6 py-4 hover:bg-white/[0.03] transition-colors">' +
+        '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+        "<div>" +
+        '<h4 class="font-bold text-slate-100 text-sm">' + letterOf(idx) + ". " + escapeHtml(prob.title) + "</h4>" +
+        '<p class="text-slate-500 text-xs mt-0.5">' + meta + "</p>" +
+        "</div>" +
+        '<div class="flex sm:justify-end items-center gap-2 flex-wrap">' + viewBtn + statusBadge + "</div></div>" +
+        codeBlock + "</div>";
+    });
+
+    const maxPossibleScore = TOTAL * perQuestionMark;
+    resultScore.textContent = finalScore + " / " + maxPossibleScore;
+    resultPenalty.innerHTML = '<i class="fa-solid fa-stopwatch mr-1"></i>Penalty: ' + totalPenalty() + " min";
+
+    const percentage = (finalScore / maxPossibleScore) * 100;
+    let grade, gradeCls;
+    if (percentage >= 90)      { grade = "Excellent (A+)";     gradeCls = "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"; }
+    else if (percentage >= 70) { grade = "Good (A)";           gradeCls = "bg-sky-500/10 text-sky-300 border-sky-500/30"; }
+    else if (percentage >= 50) { grade = "Satisfactory (B)";   gradeCls = "bg-amber-500/10 text-amber-300 border-amber-500/30"; }
+    else                       { grade = "Needs Practice (F)"; gradeCls = "bg-rose-500/10 text-rose-300 border-rose-500/30"; }
+
+    // Total time: from contest start until the last official submission
+    // (falls back to "now" if the contest ended with no submissions at all)
+    const elapsedMs = (lastSubmissionMs || Date.now()) - contestStartMs;
+    const timeStr = formatDuration(elapsedMs);
+    $("result-time").innerHTML = '<i class="fa-regular fa-clock mr-1"></i>Time: ' + timeStr;
+    $("summary-time").textContent = timeStr;
+    $("result-headline-text").innerHTML =
+      "Solved " + nSolved + "/" + TOTAL + " &bull; Time " + timeStr + " &bull; Penalty " + totalPenalty() + " min";
+
+    scoreGrade.textContent = grade;
+    scoreGrade.className = "text-xs font-bold py-1.5 px-4 mt-1 rounded-full border " + gradeCls;
+    summarySolved.textContent = nSolved;
+    summaryRejected.textContent = nRejected;
+    summaryUnsubmitted.textContent = nUnsubmitted;
+    summarySubs.textContent = totalSubmissions();
+    summaryPenalty.textContent = totalPenalty() + " min";
+    resultBreakdownList.innerHTML = breakdownHtml;
+
+    headerPenalty.classList.add("hidden");
+    headerPenalty.classList.remove("sm:flex");
+    pageContest.classList.add("hidden");
+    pageContest.classList.remove("flex");
+    pageResult.classList.remove("hidden");
+    pageResult.classList.add("fade-in");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // ============ Timer ============
+  function startTimer(minutes) {
+    totalSeconds = minutes * 60;
+    activeTimerContainer.classList.remove("hidden");
+    activeTimerContainer.classList.add("flex");
+    paintTimer();
+
+    timerInterval = setInterval(() => {
+      totalSeconds--;
+      if (totalSeconds < 0) {
+        clearInterval(timerInterval);
+        alert("Time's up! Your answers will be submitted automatically.");
+        processSubmission();
+        return;
+      }
+      paintTimer();
+    }, 1000);
+  }
+
+  function paintTimer() {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    liveTimer.textContent = String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+    liveTimer.classList.remove("timer-warning", "timer-danger");
+    if (totalSeconds <= 30) liveTimer.classList.add("timer-danger");
+    else if (totalSeconds <= 60) liveTimer.classList.add("timer-warning");
+  }
+
+  function setContestStatus(text, color) {
+    contestStatusText.textContent = text;
+    const live = color === "green";
+    statusPing.classList.toggle("hidden", !live);
+    statusDot.className = "relative inline-flex rounded-full h-2 w-2 " + (live ? "bg-emerald-400" : "bg-slate-500");
+    contestStatus.className = "hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border " +
+      (live ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" : "bg-ink-800 border-white/10 text-slate-400");
+  }
+
+  // ============ Events ============
+  startBtn.addEventListener("click", () => {
+    const minutes = parseInt(timeSelect.value);
+    pageHome.classList.add("hidden");
+    pageContest.classList.remove("hidden");
+    pageContest.classList.add("flex", "fade-in");
+    setContestStatus("Live", "green");
+    headerPenalty.classList.add("sm:flex");
+    headerPenalty.classList.remove("hidden");
+    clearInterval(countdownInterval);
+
+    contestStartMs = Date.now();
+    lastSubmissionMs = 0;
+    startTimer(minutes);
+    loadQuestion(0);
+    setTimeout(() => { editor.refresh(); editor.focus(); }, 50);
+  });
+
+  prevBtn.addEventListener("click", () => {
+    if (activeQuestionIndex > 0 && navAllowed()) loadQuestion(activeQuestionIndex - 1);
+  });
+
+  nextBtn.addEventListener("click", () => {
+    if (activeQuestionIndex < TOTAL - 1 && navAllowed()) loadQuestion(activeQuestionIndex + 1);
+  });
+
+  runBtn.addEventListener("click", runCodeTest);
+  submitBtn.addEventListener("click", submitProblem);
+
+  resetCodeBtn.addEventListener("click", () => {
+    if (editor.getValue().trim() === "" || confirm("Clear all code for this problem?")) {
+      editor.setValue("");
+      editor.focus();
+    }
+  });
+
+  submitContestBtn.addEventListener("click", () => {
+    if (confirm("Finish the contest and see your final standings?")) processSubmission();
+  });
+
+  restartBtn.addEventListener("click", () => {
+    clearInterval(timerInterval);
+    userAnswers = problems.map(() => "");
+    problemState = problems.map(() => ({ submissions: 0, solved: false, lastVerdict: null, bestMarks: 0, lastCode: null }));
+    activeQuestionIndex = 0;
+    contestStartMs = 0;
+    lastSubmissionMs = 0;
+    editor.setValue("");
+    editor.clearHistory();
+    setContestStatus("Not Started", "slate");
+    pageResult.classList.add("hidden");
+    pageHome.classList.remove("hidden");
+    pageHome.querySelectorAll(".rise").forEach((el) => {
+      el.style.animation = "none";
+      void el.offsetWidth;
+      el.style.animation = "";
+    });
+    updateCountdown();
+    clearInterval(countdownInterval);
+    countdownInterval = setInterval(updateCountdown, 1000);
+  });
+  </script>
+</body>
+</html>
+
+
+
